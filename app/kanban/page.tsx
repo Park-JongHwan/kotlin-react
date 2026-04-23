@@ -202,7 +202,6 @@ export default function KanbanPage() {
   const reindexSortOrder = useCallback((b: Record<BoardKey, Board>, keys: BoardKey[]) => {
     const next: Record<BoardKey, Board> = { ...b };
     for (const k of keys) {
-      console.log(`reindexSortOrder - Board ${k} before:`, next[k].items);
       next[k] = {
         ...next[k],
         items: next[k].items.map((item, idx) => ({
@@ -210,7 +209,6 @@ export default function KanbanPage() {
           sortOrder: idx,
         })),
       };
-      console.log(`reindexSortOrder - Board ${k} after:`, next[k].items);
     }
     return next;
   }, []);
@@ -244,44 +242,22 @@ export default function KanbanPage() {
 
   const applyDrop = useCallback(
     (taskId: string, fromBoardKey: BoardKey, toBoardKey: BoardKey, targetIndex: number | "end", placeAfter: boolean) => {
-      console.log('applyDrop called:', { taskId, fromBoardKey, toBoardKey, targetIndex, placeAfter });
       
       setBoards((current) => {
-        console.log('Current boards before drop:', current);
         const next = applyDropPure(current, taskId, fromBoardKey, toBoardKey, targetIndex, placeAfter);
         if (!next) {
-          console.log('applyDropPure returned null/undefined');
           return current;
         }
-        console.log('Boards after applyDropPure:', next);
         
         const affectedKeys = fromBoardKey === toBoardKey ? [toBoardKey] : [fromBoardKey, toBoardKey];
-        console.log('Affected keys:', affectedKeys);
         
         const reindexed = reindexSortOrder(next, affectedKeys);
-        console.log('Boards after reindexSortOrder:', reindexed);
 
         const updates: Array<{ id: string; payload: { title: string; content: string; priority: BoardKey; sortOrder: number } }> = [];
 
         for (const k of affectedKeys) {
-          console.log(`\nProcessing board ${k}:`);
-          console.log(`Current board ${k} items:`, current[k].items);
-          console.log(`Reindexed board ${k} items:`, reindexed[k].items);
-          
           reindexed[k].items.forEach((item, idx) => {
             const originalItem = current[k].items.find(origItem => origItem.id === item.id);
-            console.log(`Item ${item.id} (idx: ${idx}):`, {
-              original: originalItem ? {
-                id: originalItem.id,
-                sortOrder: originalItem.sortOrder,
-                priority: originalItem.priority
-              } : 'NOT FOUND',
-              reindexed: {
-                id: item.id,
-                sortOrder: item.sortOrder,
-                priority: item.priority
-              }
-            });
             
             // Check if this is the moved item or if sortOrder/priority changed
             const isMovedItem = item.id === taskId;
@@ -290,8 +266,6 @@ export default function KanbanPage() {
               originalItem.priority !== item.priority
             );
             const shouldUpdate = isMovedItem || hasChanged;
-            
-            console.log(`Is moved item: ${isMovedItem}, Has changed: ${hasChanged}, Should update: ${shouldUpdate}`);
             
             if (shouldUpdate) {
               const update = {
@@ -304,26 +278,16 @@ export default function KanbanPage() {
                 },
               };
               updates.push(update);
-              console.log('Added update:', update);
             }
           });
         }
-
-        console.log('\n=== FINAL UPDATES ===');
-        console.log('Updates array:', updates);
-        console.log('Updates length:', updates.length);
         
         if (updates.length > 0) {
-          console.log('Making API calls...');
           void Promise.allSettled(updates.map((u) => {
-            console.log('Calling updateKanbanTask with:', u);
             return updateKanbanTask(u.id, u.payload);
           })).catch((error) => {
-            console.error('API call failed:', error);
             addToast("Failed to reflect position change to server.", "error");
           });
-        } else {
-          console.log('No updates to send');
         }
 
         return reindexed;
