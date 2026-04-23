@@ -28,7 +28,6 @@ export default function Login() {
 
       router.push('/');
     } catch (error: any) {
-      console.error('로그인 실패:', error);
       setError(error.response?.data?.message || '로그인에 실패했습니다.');
     } finally {
       setIsLoading(false);

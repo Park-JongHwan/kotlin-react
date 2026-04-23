@@ -52,7 +52,6 @@ export default function EditProfile() {
         setBirthday(normalizeBirthday(data.birthday || ""));
         setGender(normalizeGender(data.gender || ""));
       } catch (error: any) {
-        console.error('사용자 정보 가져오기 실패:', error);
         setError('사용자 정보를 불러올 수 없습니다.');
       } finally {
         setIsLoading(false);
@@ -85,7 +84,6 @@ export default function EditProfile() {
       alert('회원 정보가 수정되었습니다.');
       router.push('/mypage');
     } catch (error: any) {
-      console.error('회원 정보 수정 실패:', error);
       alert(error.response?.data?.message || '회원 정보 수정에 실패했습니다.');
     } finally {
       setIsSubmitting(false);

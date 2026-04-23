@@ -35,7 +35,6 @@ export default function MyPage() {
         const response = await api.get('/member');
         setUser(response.data.data);
       } catch (error: any) {
-        console.error('사용자 정보 가져오기 실패:', error);
         setError('사용자 정보를 불러올 수 없습니다.');
         // 토큰이 없거나 유효하지 않으면 로그인 페이지로 리다이렉트
         if (error.response?.status === 401) {
